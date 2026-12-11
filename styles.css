@@ -66,6 +66,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -789,57 +793,79 @@ html, body {
   padding: 4px 4px 12px;
 }
 
-/* History Drawer */
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  z-index: 40;
+/* Bottom History Toggle Panel */
+.history-section {
+  margin-top: 16px;
 }
 
-.drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(390px, 92vw);
-  background: var(--surface);
-  border-left: 1px solid var(--border);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  padding: 16px;
-  box-shadow: var(--shadow-md);
-}
-
-.drawer-head {
+.history-toggle-btn {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.drawer-head h2 {
-  margin: 0;
-  font-size: 16px;
+.history-toggle-btn:hover {
+  border-color: var(--primary);
 }
 
-.drawer-actions {
-  display: flex;
+.history-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-toggle-left svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+
+.history-toggle-right {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.history-toggle-btn[aria-expanded="true"] .chevron {
+  transform: rotate(225deg) scale(0.55);
+}
+
+.history-panel {
+  margin-top: 10px;
+}
+
+.history-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 .drawer-note {
   font-size: 12px;
   color: var(--text-muted);
-  margin: 10px 0 12px;
+  margin: 0;
 }
 
 .history-list {
-  flex: 1;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;

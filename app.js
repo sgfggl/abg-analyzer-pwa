@@ -39,10 +39,13 @@
   const resIcuList = document.getElementById('res-icu-list');
   const resSteps = document.getElementById('res-steps');
 
-  const historyDrawer = document.getElementById('history-drawer');
-  const historyBackdrop = document.getElementById('history-backdrop');
+  const historySection = document.getElementById('history-section');
+  const historyPanel = document.getElementById('history-panel');
+  const btnToggleHistory = document.getElementById('btn-toggle-history');
+  const historyToggleText = document.getElementById('history-toggle-text');
   const historyList = document.getElementById('history-list');
   const historyCount = document.getElementById('history-count');
+  const historyCountBottom = document.getElementById('history-count-bottom');
   const toastEl = document.getElementById('toast');
   const btnInstall = document.getElementById('btn-install');
 
@@ -348,15 +351,16 @@
 
   function renderHistory() {
     const list = loadHistory();
-    if (list.length > 0) {
-      historyCount.textContent = String(list.length);
-      historyCount.hidden = false;
-    } else {
-      historyCount.hidden = true;
+    const hasItems = list.length > 0;
+    historyCount.textContent = String(list.length);
+    historyCount.hidden = !hasItems;
+    if (historyCountBottom) {
+      historyCountBottom.textContent = String(list.length);
+      historyCountBottom.hidden = !hasItems;
     }
 
-    if (list.length === 0) {
-      historyList.innerHTML = '<div class="empty-state" style="padding:28px 12px;"><p>暂无本地历史记录。点击判读结果下方的「保存至历史」即可留存。</p></div>';
+    if (!hasItems) {
+      historyList.innerHTML = '<div class="empty-state" style="padding:20px 12px;"><p>暂无本地历史记录。点击判读结果下方的「保存至历史」即可留存。</p></div>';
       return;
     }
 
@@ -383,7 +387,8 @@
         }
         fillFormValues(item.values);
         runAnalyze(true);
-        closeHistoryDrawer();
+        setHistoryPanelOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         showToast('已恢复历史记录');
       });
 
@@ -391,15 +396,11 @@
     }
   }
 
-  function openHistoryDrawer() {
-    renderHistory();
-    historyBackdrop.hidden = false;
-    historyDrawer.hidden = false;
-  }
-
-  function closeHistoryDrawer() {
-    historyBackdrop.hidden = true;
-    historyDrawer.hidden = true;
+  function setHistoryPanelOpen(open) {
+    if (open) renderHistory();
+    historyPanel.hidden = !open;
+    btnToggleHistory.setAttribute('aria-expanded', open ? 'true' : 'false');
+    historyToggleText.textContent = open ? '收起' : '展开';
   }
 
   /* ---------- Copy Report ---------- */
@@ -469,10 +470,14 @@
     document.getElementById('btn-copy').addEventListener('click', copyReport);
     document.getElementById('btn-save-history').addEventListener('click', addCurrentToHistory);
 
-    // 历史抽屉
-    document.getElementById('btn-history').addEventListener('click', openHistoryDrawer);
-    document.getElementById('btn-close-history').addEventListener('click', closeHistoryDrawer);
-    historyBackdrop.addEventListener('click', closeHistoryDrawer);
+    // 底部历史面板切换 + 顶部快捷跳转
+    btnToggleHistory.addEventListener('click', () => {
+      setHistoryPanelOpen(historyPanel.hidden);
+    });
+    document.getElementById('btn-history').addEventListener('click', () => {
+      setHistoryPanelOpen(true);
+      historySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     document.getElementById('btn-clear-history').addEventListener('click', () => {
       if (loadHistory().length === 0) return;
       saveHistoryList([]);

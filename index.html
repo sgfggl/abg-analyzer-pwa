@@ -340,21 +340,30 @@
         </div>
       </section>
     </div>
-  </main>
 
-  <!-- 历史记录抽屉 -->
-  <div class="drawer-backdrop" id="history-backdrop" hidden></div>
-  <aside class="drawer" id="history-drawer" aria-label="本地历史记录" hidden>
-    <div class="drawer-head">
-      <h2>本地历史记录</h2>
-      <div class="drawer-actions">
-        <button type="button" class="text-btn danger-text" id="btn-clear-history">清空全部</button>
-        <button type="button" class="icon-btn" id="btn-close-history" aria-label="关闭历史记录">✕</button>
+    <!-- 页面最下方：本地历史记录切换区 -->
+    <section class="history-section" id="history-section" aria-label="本地历史记录">
+      <button type="button" class="history-toggle-btn" id="btn-toggle-history" aria-expanded="false" aria-controls="history-panel">
+        <span class="history-toggle-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>本地历史记录</span>
+          <span class="badge-count" id="history-count-bottom" hidden>0</span>
+        </span>
+        <span class="history-toggle-right">
+          <span id="history-toggle-text">展开</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </span>
+      </button>
+
+      <div class="card history-panel" id="history-panel" hidden>
+        <div class="history-panel-head">
+          <p class="drawer-note">记录仅保存在当前设备浏览器本地（LocalStorage），最多保留最近 30 条。</p>
+          <button type="button" class="text-btn danger-text" id="btn-clear-history">清空全部</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
       </div>
-    </div>
-    <p class="drawer-note">记录仅保存在当前设备浏览器本地（LocalStorage），最多保留最近 30 条。</p>
-    <div class="history-list" id="history-list"></div>
-  </aside>
+    </section>
+  </main>
 
   <!-- Toast 提示 -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
