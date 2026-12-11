@@ -1,0 +1,32 @@
+{
+  "name": "血气分析助手 · 重症增强版",
+  "short_name": "血气分析",
+  "description": "重症医学血气分析离线工具：快速判读 I/II 型呼吸衰竭、呼吸性/代谢性酸碱失衡、阴离子间隙与氧合指数。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f7fa",
+  "theme_color": "#0284c7",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

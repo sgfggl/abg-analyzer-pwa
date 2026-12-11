@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" id="theme-color-meta" />
+  <meta name="description" content="重症血气分析 PWA：快速判读 I/II 型呼吸衰竭、呼吸性/代谢性酸碱失衡、阴离子间隙、潜在碳酸氢根及氧合指数，支持离线使用。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="血气分析" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>血气分析助手 · 重症增强版</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            <path d="M8 14h2l1.5-3 2 5 1.5-2H17"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">血气分析助手</h1>
+          <p class="brand-sub">ABG 重症六步法 · 离线 PWA</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btn-install" hidden title="安装到主屏幕" aria-label="安装应用">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">安装</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-history" title="历史记录" aria-label="查看历史记录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="btn-label">历史</span>
+          <span class="badge-count" id="history-count" hidden>0</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme" title="切换深浅色主题" aria-label="切换深浅色主题">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 典型病例快捷 bar -->
+    <section class="card sample-bar" aria-label="示例病例快捷填入">
+      <div class="sample-header">
+        <span class="sample-label">典型病例一键填入</span>
+        <button type="button" class="text-btn danger-text" id="btn-reset">清空重置</button>
+      </div>
+      <div class="sample-chips" id="sample-chips"></div>
+    </section>
+
+    <div class="layout-grid">
+      <!-- 左侧：输入表单 -->
+      <section class="panel-input">
+        <form id="abg-form" novalidate>
+          <!-- 核心必填 4 项 -->
+          <div class="card">
+            <div class="card-head">
+              <h2>核心血气指标 <span class="tag-req">必填</span></h2>
+              <div class="segmented" role="radiogroup" aria-label="呼吸失衡病程状态">
+                <button type="button" class="seg-btn active" data-acuity="auto">自动</button>
+                <button type="button" class="seg-btn" data-acuity="acute">急性</button>
+                <button type="button" class="seg-btn" data-acuity="chronic">慢性</button>
+              </div>
+            </div>
+
+            <div class="input-grid-2">
+              <div class="field" data-field="ph">
+                <label for="in-ph">
+                  <span class="field-name">pH</span>
+                  <span class="field-ref">7.35–7.45</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-ph" name="ph" type="number" inputmode="decimal" step="0.01" placeholder="7.40" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="field" data-field="paco2">
+                <label for="in-paco2">
+                  <span class="field-name">PaCO₂</span>
+                  <span class="field-ref">35–45</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-paco2" name="paco2" type="number" inputmode="decimal" step="0.1" placeholder="40" autocomplete="off" />
+                  <span class="unit">mmHg</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="pao2">
+                <label for="in-pao2">
+                  <span class="field-name">PaO₂</span>
+                  <span class="field-ref">80–100</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-pao2" name="pao2" type="number" inputmode="decimal" step="0.1" placeholder="90" autocomplete="off" />
+                  <span class="unit">mmHg</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="hco3">
+                <label for="in-hco3">
+                  <span class="field-name">HCO₃⁻</span>
+                  <span class="field-ref">22–26</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-hco3" name="hco3" type="number" inputmode="decimal" step="0.1" placeholder="24" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 进阶 1：氧合与氧输送 -->
+          <details class="card accordion" id="sec-oxygen" open>
+            <summary class="accordion-head">
+              <div>
+                <h2>氧合与氧输送 <span class="tag-opt">选填</span></h2>
+                <p class="accordion-hint">填写 FiO₂ 自动计算氧合指数 (P/F) 与 A-aDO₂</p>
+              </div>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="input-grid-2 accordion-body">
+              <div class="field" data-field="fio2">
+                <label for="in-fio2">
+                  <span class="field-name">FiO₂</span>
+                  <span class="field-ref">21–100% 或小数</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-fio2" name="fio2" type="number" inputmode="decimal" step="0.01" placeholder="21" autocomplete="off" />
+                  <span class="unit">%</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="sao2">
+                <label for="in-sao2">
+                  <span class="field-name">SaO₂</span>
+                  <span class="field-ref">95–100</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-sao2" name="sao2" type="number" inputmode="decimal" step="0.1" placeholder="98" autocomplete="off" />
+                  <span class="unit">%</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="hb">
+                <label for="in-hb">
+                  <span class="field-name">血红蛋白 Hb</span>
+                  <span class="field-ref">115–175</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-hb" name="hb" type="number" inputmode="decimal" step="1" placeholder="130" autocomplete="off" />
+                  <span class="unit">g/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="age">
+                <label for="in-age">
+                  <span class="field-name">年龄</span>
+                  <span class="field-ref">校正 A-aDO₂</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-age" name="age" type="number" inputmode="numeric" step="1" placeholder="60" autocomplete="off" />
+                  <span class="unit">岁</span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- 进阶 2：电解质与重症代谢指标 -->
+          <details class="card accordion" id="sec-metabolic" open>
+            <summary class="accordion-head">
+              <div>
+                <h2>电解质与重症指标 <span class="tag-opt">选填</span></h2>
+                <p class="accordion-hint">填写 Na⁺ / Cl⁻ 解锁 AG、白蛋白校正 AG 与三重失衡</p>
+              </div>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="input-grid-3 accordion-body">
+              <div class="field" data-field="na">
+                <label for="in-na">
+                  <span class="field-name">Na⁺</span>
+                  <span class="field-ref">135–145</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-na" name="na" type="number" inputmode="decimal" step="0.1" placeholder="140" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="cl">
+                <label for="in-cl">
+                  <span class="field-name">Cl⁻</span>
+                  <span class="field-ref">98–106</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-cl" name="cl" type="number" inputmode="decimal" step="0.1" placeholder="102" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="k">
+                <label for="in-k">
+                  <span class="field-name">K⁺</span>
+                  <span class="field-ref">3.5–5.5</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-k" name="k" type="number" inputmode="decimal" step="0.1" placeholder="4.0" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="alb">
+                <label for="in-alb">
+                  <span class="field-name">白蛋白 Alb</span>
+                  <span class="field-ref">35–50</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-alb" name="alb" type="number" inputmode="decimal" step="0.1" placeholder="40" autocomplete="off" />
+                  <span class="unit">g/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="lac">
+                <label for="in-lac">
+                  <span class="field-name">乳酸 Lac</span>
+                  <span class="field-ref">&lt; 2.0</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-lac" name="lac" type="number" inputmode="decimal" step="0.1" placeholder="1.2" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+
+              <div class="field" data-field="be">
+                <label for="in-be">
+                  <span class="field-name">碱剩余 BE</span>
+                  <span class="field-ref">-3 ~ +3</span>
+                </label>
+                <div class="input-wrap">
+                  <input id="in-be" name="be" type="number" inputmode="decimal" step="0.1" placeholder="0" autocomplete="off" />
+                  <span class="unit">mmol/L</span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="btn-analyze">立即判读</button>
+          </div>
+          <div id="form-errors" class="alert-box alert-danger" hidden role="alert"></div>
+        </form>
+      </section>
+
+      <!-- 右侧：判读结果 -->
+      <section class="panel-result" aria-live="polite">
+        <div id="result-empty" class="card empty-state">
+          <div class="empty-icon" aria-hidden="true">🩺</div>
+          <h3>等待输入血气数值</h3>
+          <p>填写左侧 <strong>pH、PaCO₂、PaO₂、HCO₃⁻</strong> 即可实时给出呼吸衰竭类型与酸碱失衡判读；也可点击上方典型病例快速体验。</p>
+        </div>
+
+        <div id="result-content" hidden>
+          <!-- 一致性提醒 -->
+          <div id="consistency-alert" class="alert-box alert-warn" hidden role="alert"></div>
+
+          <!-- 核心诊断双卡 -->
+          <div class="result-hero-grid">
+            <article class="card hero-card" id="card-resp">
+              <div class="hero-label">呼吸衰竭与氧合</div>
+              <div class="hero-title" id="res-failure-type">—</div>
+              <p class="hero-desc" id="res-failure-desc"></p>
+            </article>
+
+            <article class="card hero-card" id="card-ab">
+              <div class="hero-label">
+                <span>酸碱失衡诊断</span>
+                <span class="pill" id="res-ab-category"></span>
+              </div>
+              <div class="hero-title" id="res-ab-title">—</div>
+              <div class="ab-split">
+                <div class="ab-row">
+                  <span class="ab-key">呼吸性</span>
+                  <span class="ab-val" id="res-ab-resp">—</span>
+                </div>
+                <div class="ab-row">
+                  <span class="ab-key">代谢性</span>
+                  <span class="ab-val" id="res-ab-met">—</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- 派生关键指标条 -->
+          <div class="card metrics-card">
+            <div class="metrics-grid" id="res-metrics"></div>
+          </div>
+
+          <!-- 操作按钮行 -->
+          <div class="result-toolbar">
+            <button type="button" class="btn-secondary" id="btn-copy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>一键复制病历摘要</span>
+            </button>
+            <button type="button" class="btn-secondary" id="btn-save-history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span>保存至历史</span>
+            </button>
+          </div>
+
+          <!-- 重症附加指标提醒 -->
+          <div class="card" id="card-icu-alerts" hidden>
+            <h3 class="section-title">重症指标与氧合细节</h3>
+            <ul class="alert-list" id="res-icu-list"></ul>
+          </div>
+
+          <!-- 六步法推导过程 -->
+          <details class="card accordion" open>
+            <summary class="accordion-head">
+              <div>
+                <h3 class="section-title">六步法判读推演过程</h3>
+                <p class="accordion-hint" id="res-consistency-ok"></p>
+              </div>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <ol class="steps-list" id="res-steps"></ol>
+          </details>
+
+          <p class="disclaimer">
+            免责声明：本工具基于经典血气分析六步法与重症医学常用公式构建，所有计算均在本地完成、不上传任何患者数据。结果仅供临床辅助参考与教学使用，不能替代执业医师结合病史、体征及动态复查的综合判断。
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 历史记录抽屉 -->
+  <div class="drawer-backdrop" id="history-backdrop" hidden></div>
+  <aside class="drawer" id="history-drawer" aria-label="本地历史记录" hidden>
+    <div class="drawer-head">
+      <h2>本地历史记录</h2>
+      <div class="drawer-actions">
+        <button type="button" class="text-btn danger-text" id="btn-clear-history">清空全部</button>
+        <button type="button" class="icon-btn" id="btn-close-history" aria-label="关闭历史记录">✕</button>
+      </div>
+    </div>
+    <p class="drawer-note">记录仅保存在当前设备浏览器本地（LocalStorage），最多保留最近 30 条。</p>
+    <div class="history-list" id="history-list"></div>
+  </aside>
+
+  <!-- Toast 提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./abg-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
