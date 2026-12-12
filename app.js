@@ -403,10 +403,8 @@
     historyToggleText.textContent = open ? '收起' : '展开';
   }
 
-  /* ---------- Copy Report ---------- */
-  async function copyReport() {
-    if (!lastResult) return;
-    const text = lastResult.reportText;
+  /* ---------- Copy Text Helper ---------- */
+  async function copyText(text, successMsg) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -420,9 +418,258 @@
         document.execCommand('copy');
         document.body.removeChild(ta);
       }
-      showToast('已复制纯文本病历摘要');
+      showToast(successMsg || '已复制纯文本病历摘要');
     } catch (_) {
       showToast('复制失败，请手动选中复制');
+    }
+  }
+
+  /* ---------- Copy Report ---------- */
+  async function copyReport() {
+    if (!lastResult) return;
+    await copyText(lastResult.reportText, '已复制血气分析病历摘要');
+  }
+
+  /* ---------- Module Tabs ---------- */
+  function switchTab(tabName) {
+    document.querySelectorAll('.module-tab').forEach((btn) => {
+      const active = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    ['abg', 'oxy', 'mech'].forEach((name) => {
+      const pane = document.getElementById(`pane-${name}`);
+      if (pane) pane.hidden = name !== tabName;
+    });
+  }
+
+  /* ---------- Module 2: Oxygen Delivery & Consumption ---------- */
+  const OXY_FIELDS = ['hb', 'sao2', 'pao2', 'co', 'svo2', 'pvo2', 'height', 'weight'];
+  let lastOxyResult = null;
+
+  function readOxyForm() {
+    const raw = {};
+    for (const f of OXY_FIELDS) {
+      const el = document.getElementById(`oxy-${f}`);
+      raw[f] = el ? el.value.trim() : '';
+    }
+    return raw;
+  }
+
+  function fillOxyForm(values) {
+    for (const f of OXY_FIELDS) {
+      const el = document.getElementById(`oxy-${f}`);
+      if (el) el.value = values[f] !== undefined && values[f] !== null ? String(values[f]) : '';
+    }
+  }
+
+  function renderFindingsList(ulEl, findings) {
+    ulEl.innerHTML = '';
+    for (const item of findings) {
+      const li = document.createElement('li');
+      li.className = `sev-${item.level || 'normal'}`;
+      li.innerHTML = `
+        <div class="alert-item-title">${escapeHtml(item.title)}</div>
+        <div class="alert-item-desc">${escapeHtml(item.detail)}</div>
+      `;
+      ulEl.appendChild(li);
+    }
+  }
+
+  function runOxyAnalyze(showErrors) {
+    const raw = readOxyForm();
+    const errEl = document.getElementById('oxy-errors');
+    if (!showErrors && (!raw.hb || !raw.sao2 || !raw.pao2)) return;
+
+    const res = ICUPhysiology.analyzeOxygenation(raw);
+    if (!res.ok) {
+      if (showErrors) {
+        errEl.innerHTML = res.errors.map((e) => `<div>• ${escapeHtml(e)}</div>`).join('');
+        errEl.hidden = false;
+      }
+      return;
+    }
+
+    errEl.hidden = true;
+    lastOxyResult = res;
+    document.getElementById('oxy-empty').hidden = true;
+    document.getElementById('oxy-result').hidden = false;
+
+    const hero = document.getElementById('oxy-hero');
+    setSeverityClass(hero, res.severity);
+    document.getElementById('oxy-headline').textContent = res.headline;
+
+    const metricsEl = document.getElementById('oxy-metrics');
+    metricsEl.innerHTML = '';
+    const cao2Sev = res.cao2 < 12 ? 'danger' : res.cao2 < 16 ? 'warn' : 'normal';
+    metricsEl.appendChild(createMetricCard('动脉氧含量 CaO₂', `${res.cao2} mL/dL`, '参考 16–20', cao2Sev));
+
+    if (res.do2 !== null) {
+      const do2Sev = (res.do2i !== null ? res.do2i < 330 : res.do2 < 600)
+        ? 'danger'
+        : (res.do2i !== null ? res.do2i < 500 : res.do2 < 800)
+          ? 'warn'
+          : 'normal';
+      metricsEl.appendChild(
+        createMetricCard(
+          '氧输送 DO₂',
+          `${res.do2} mL/min`,
+          res.do2i !== null ? `DO₂I ${res.do2i} mL/min/m²` : '参考 800–1200',
+          do2Sev
+        )
+      );
+    }
+    if (res.vo2 !== null) {
+      metricsEl.appendChild(
+        createMetricCard(
+          '氧消耗 VO₂',
+          `${res.vo2} mL/min`,
+          res.vo2i !== null ? `VO₂I ${res.vo2i} mL/min/m²` : '参考 180–280',
+          ''
+        )
+      );
+    }
+    if (res.o2er !== null) {
+      const erSev = res.o2er >= 45 ? 'danger' : res.o2er > 32 || res.o2er < 20 ? 'warn' : 'normal';
+      metricsEl.appendChild(
+        createMetricCard('氧摄取率 O₂ER', `${res.o2er} %`, `C(a-v)O₂ ${res.avdo2} mL/dL`, erSev)
+      );
+    }
+    if (res.cvo2 !== null) {
+      metricsEl.appendChild(createMetricCard('静脉氧含量 CvO₂', `${res.cvo2} mL/dL`, '参考 12–15', ''));
+    }
+    if (res.bsa !== null) {
+      metricsEl.appendChild(
+        createMetricCard('体表面积 BSA', `${res.bsa} m²`, res.ci !== null ? `CI ${res.ci} L/min/m²` : 'Mosteller 公式', '')
+      );
+    }
+
+    renderFindingsList(document.getElementById('oxy-findings'), res.findings);
+  }
+
+  /* ---------- Module 3: Respiratory Mechanics ---------- */
+  const MECH_FIELDS = ['vt', 'rr', 'peep', 'ppeak', 'pplat', 'flow', 'height'];
+  let mechSex = 'male';
+  let lastMechResult = null;
+
+  function readMechForm() {
+    const raw = { sex: mechSex };
+    for (const f of MECH_FIELDS) {
+      const el = document.getElementById(`mech-${f}`);
+      raw[f] = el ? el.value.trim() : '';
+    }
+    return raw;
+  }
+
+  function setMechSex(sex) {
+    mechSex = sex === 'female' ? 'female' : 'male';
+    document.querySelectorAll('.mech-sex-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.sex === mechSex);
+    });
+  }
+
+  function fillMechForm(values) {
+    for (const f of MECH_FIELDS) {
+      const el = document.getElementById(`mech-${f}`);
+      if (el) el.value = values[f] !== undefined && values[f] !== null ? String(values[f]) : '';
+    }
+    setMechSex(values.sex || 'male');
+  }
+
+  function runMechAnalyze(showErrors) {
+    const raw = readMechForm();
+    const errEl = document.getElementById('mech-errors');
+    if (!showErrors && (!raw.vt || !raw.rr || !raw.peep || !raw.ppeak)) return;
+
+    const res = ICUPhysiology.analyzeMechanics(raw);
+    if (!res.ok) {
+      if (showErrors) {
+        errEl.innerHTML = res.errors.map((e) => `<div>• ${escapeHtml(e)}</div>`).join('');
+        errEl.hidden = false;
+      }
+      return;
+    }
+
+    errEl.hidden = true;
+    lastMechResult = res;
+    document.getElementById('mech-empty').hidden = true;
+    document.getElementById('mech-result').hidden = false;
+
+    const hero = document.getElementById('mech-hero');
+    setSeverityClass(hero, res.severity);
+    document.getElementById('mech-headline').textContent = res.headline;
+
+    const metricsEl = document.getElementById('mech-metrics');
+    metricsEl.innerHTML = '';
+    if (res.drivingPressure !== null) {
+      const dpSev = res.drivingPressure >= 15 ? 'danger' : 'normal';
+      metricsEl.appendChild(createMetricCard('驱动压 ΔP', `${res.drivingPressure} cmH₂O`, '目标 < 15', dpSev));
+    }
+    if (res.cstat !== null) {
+      const csSev = res.cstat < 30 ? 'danger' : res.cstat < 50 ? 'warn' : 'normal';
+      metricsEl.appendChild(createMetricCard('静态顺应性 Cstat', `${res.cstat} mL/cmH₂O`, '参考 50–80', csSev));
+    }
+    metricsEl.appendChild(createMetricCard('动态顺应性 Cdyn', `${res.cdyn} mL/cmH₂O`, '参考 40–70', ''));
+
+    if (res.pDiff !== null) {
+      const rawSev = res.pDiff >= 10 || (res.rawRes !== null && res.rawRes > 15)
+        ? 'danger'
+        : res.pDiff > 5 || (res.rawRes !== null && res.rawRes > 10)
+          ? 'warn'
+          : 'normal';
+      metricsEl.appendChild(
+        createMetricCard(
+          res.rawRes !== null ? '气道阻力 Raw' : 'Ppeak − Pplat',
+          res.rawRes !== null ? `${res.rawRes} cmH₂O/L/s` : `${res.pDiff} cmH₂O`,
+          res.rawRes !== null ? `压差 ${res.pDiff} cmH₂O · 参考 ≤10` : '参考 < 5 cmH₂O',
+          rawSev
+        )
+      );
+    }
+    if (res.mechPower !== null) {
+      const mpSev = res.mechPower > 17 ? 'danger' : res.mechPower > 12 ? 'warn' : 'normal';
+      metricsEl.appendChild(createMetricCard('机械能 MP', `${res.mechPower} J/min`, '安全 < 12 · 警戒 > 17', mpSev));
+    }
+    metricsEl.appendChild(createMetricCard('分钟通气量 MV', `${res.mv} L/min`, '参考 5–8', ''));
+    if (res.vtPerPbw !== null) {
+      const vtSev = res.vtPerPbw > 8 ? 'warn' : 'normal';
+      metricsEl.appendChild(createMetricCard('潮气量 / PBW', `${res.vtPerPbw} mL/kg`, `PBW ${res.pbw} kg`, vtSev));
+    }
+    const rsbiSev = res.rsbi >= 105 ? 'warn' : 'normal';
+    metricsEl.appendChild(createMetricCard('浅快指数 RSBI', `${res.rsbi}`, 'SBT 参考 < 105', rsbiSev));
+
+    renderFindingsList(document.getElementById('mech-findings'), res.findings);
+  }
+
+  function renderExtraSamples() {
+    const oxyChips = document.getElementById('oxy-sample-chips');
+    oxyChips.innerHTML = '';
+    for (const s of ICUPhysiology.OXY_SAMPLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = s.name;
+      btn.addEventListener('click', () => {
+        fillOxyForm(s.values);
+        runOxyAnalyze(true);
+        showToast(`已填入：${s.name}`);
+      });
+      oxyChips.appendChild(btn);
+    }
+
+    const mechChips = document.getElementById('mech-sample-chips');
+    mechChips.innerHTML = '';
+    for (const s of ICUPhysiology.MECH_SAMPLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = s.name;
+      btn.addEventListener('click', () => {
+        fillMechForm(s.values);
+        runMechAnalyze(true);
+        showToast(`已填入：${s.name}`);
+      });
+      mechChips.appendChild(btn);
     }
   }
 
@@ -475,6 +722,7 @@
       setHistoryPanelOpen(historyPanel.hidden);
     });
     document.getElementById('btn-history').addEventListener('click', () => {
+      switchTab('abg');
       setHistoryPanelOpen(true);
       historySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -482,6 +730,78 @@
       if (loadHistory().length === 0) return;
       saveHistoryList([]);
       showToast('已清空全部历史记录');
+    });
+
+    // 三大模块标签切换
+    document.querySelectorAll('.module-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // 氧输送与氧消耗表单事件
+    for (const f of OXY_FIELDS) {
+      const el = document.getElementById(`oxy-${f}`);
+      if (el) el.addEventListener('input', () => runOxyAnalyze(false));
+    }
+    document.getElementById('oxy-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runOxyAnalyze(true);
+      if (lastOxyResult && window.innerWidth < 920) {
+        document.getElementById('oxy-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    document.getElementById('btn-oxy-sync').addEventListener('click', () => {
+      const abg = readFormValues();
+      let count = 0;
+      if (abg.hb) { document.getElementById('oxy-hb').value = abg.hb; count++; }
+      if (abg.sao2) { document.getElementById('oxy-sao2').value = abg.sao2; count++; }
+      if (abg.pao2) { document.getElementById('oxy-pao2').value = abg.pao2; count++; }
+      if (count === 0) {
+        showToast('血气页暂未填写 Hb / SaO₂ / PaO₂');
+      } else {
+        runOxyAnalyze(false);
+        showToast(`已从血气页带入 ${count} 项参数`);
+      }
+    });
+    document.getElementById('btn-oxy-reset').addEventListener('click', () => {
+      fillOxyForm({});
+      lastOxyResult = null;
+      document.getElementById('oxy-errors').hidden = true;
+      document.getElementById('oxy-result').hidden = true;
+      document.getElementById('oxy-empty').hidden = false;
+      showToast('已清空氧供氧耗输入');
+    });
+    document.getElementById('btn-oxy-copy').addEventListener('click', () => {
+      if (lastOxyResult) copyText(lastOxyResult.reportText, '已复制氧供氧耗摘要');
+    });
+
+    // 呼吸力学表单事件
+    for (const f of MECH_FIELDS) {
+      const el = document.getElementById(`mech-${f}`);
+      if (el) el.addEventListener('input', () => runMechAnalyze(false));
+    }
+    document.querySelectorAll('.mech-sex-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setMechSex(btn.dataset.sex);
+        runMechAnalyze(false);
+      });
+    });
+    document.getElementById('mech-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runMechAnalyze(true);
+      if (lastMechResult && window.innerWidth < 920) {
+        document.getElementById('mech-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    document.getElementById('btn-mech-reset').addEventListener('click', () => {
+      fillMechForm({});
+      lastMechResult = null;
+      document.getElementById('mech-errors').hidden = true;
+      document.getElementById('mech-result').hidden = true;
+      document.getElementById('mech-empty').hidden = false;
+      showToast('已清空呼吸力学输入');
+    });
+    document.getElementById('btn-mech-copy').addEventListener('click', () => {
+      if (lastMechResult) copyText(lastMechResult.reportText, '已复制呼吸力学摘要');
     });
 
     // 深浅色切换
@@ -520,6 +840,7 @@
   /* ---------- Init ---------- */
   initTheme();
   renderSamples();
+  renderExtraSamples();
   renderHistory();
   bindEvents();
   registerSW();

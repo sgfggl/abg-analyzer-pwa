@@ -258,6 +258,51 @@ html, body {
   color: var(--danger-text);
 }
 
+.primary-text {
+  color: var(--primary-text);
+}
+
+.primary-text:hover {
+  background: var(--primary-soft);
+}
+
+/* Top Module Tabs */
+.module-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.module-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.module-tab:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.module-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
 .text-btn:hover {
   background: var(--danger-bg);
 }

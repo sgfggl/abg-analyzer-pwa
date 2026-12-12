@@ -26,7 +26,7 @@
         </div>
         <div>
           <h1 class="brand-title">血气分析助手</h1>
-          <p class="brand-sub">ABG 重症六步法 · 离线 PWA</p>
+          <p class="brand-sub">ABG · 氧输送/氧耗 · 呼吸力学</p>
         </div>
       </div>
 
@@ -49,6 +49,21 @@
   </header>
 
   <main class="container">
+    <!-- 三大模块切换栏 -->
+    <nav class="module-tabs" role="tablist" aria-label="功能模块切换">
+      <button type="button" class="module-tab active" role="tab" aria-selected="true" data-tab="abg">
+        <span>🩸 血气分析</span>
+      </button>
+      <button type="button" class="module-tab" role="tab" aria-selected="false" data-tab="oxy">
+        <span>🫀 氧输送 / 氧耗</span>
+      </button>
+      <button type="button" class="module-tab" role="tab" aria-selected="false" data-tab="mech">
+        <span>🫁 呼吸力学</span>
+      </button>
+    </nav>
+
+    <!-- ============ 模块 1：血气分析 ============ -->
+    <div class="module-pane" id="pane-abg" role="tabpanel">
     <!-- 典型病例快捷 bar -->
     <section class="card sample-bar" aria-label="示例病例快捷填入">
       <div class="sample-header">
@@ -363,12 +378,264 @@
         <div class="history-list" id="history-list"></div>
       </div>
     </section>
+    </div>
+
+    <!-- ============ 模块 2：氧输送与氧消耗 ============ -->
+    <div class="module-pane" id="pane-oxy" role="tabpanel" hidden>
+      <section class="card sample-bar" aria-label="氧输送示例病例">
+        <div class="sample-header">
+          <span class="sample-label">氧输送/氧耗示例一键填入</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="text-btn primary-text" id="btn-oxy-sync">从血气带入</button>
+            <button type="button" class="text-btn danger-text" id="btn-oxy-reset">清空</button>
+          </div>
+        </div>
+        <div class="sample-chips" id="oxy-sample-chips"></div>
+      </section>
+
+      <div class="layout-grid">
+        <section class="panel-input">
+          <form id="oxy-form" novalidate>
+            <div class="card">
+              <div class="card-head">
+                <h2>动脉携氧参数 <span class="tag-req">必填</span></h2>
+              </div>
+              <div class="input-grid-3">
+                <div class="field">
+                  <label for="oxy-hb"><span class="field-name">血红蛋白 Hb</span><span class="field-ref">115–175</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-hb" type="number" inputmode="decimal" step="1" placeholder="130" autocomplete="off" />
+                    <span class="unit">g/L</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-sao2"><span class="field-name">SaO₂</span><span class="field-ref">95–100</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-sao2" type="number" inputmode="decimal" step="0.1" placeholder="98" autocomplete="off" />
+                    <span class="unit">%</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-pao2"><span class="field-name">PaO₂</span><span class="field-ref">80–100</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-pao2" type="number" inputmode="decimal" step="0.1" placeholder="90" autocomplete="off" />
+                    <span class="unit">mmHg</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>血流动力学与静脉氧 <span class="tag-opt">选填</span></h2>
+              </div>
+              <div class="input-grid-2">
+                <div class="field">
+                  <label for="oxy-co"><span class="field-name">心输出量 CO</span><span class="field-ref">4.0–8.0</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-co" type="number" inputmode="decimal" step="0.1" placeholder="5.0" autocomplete="off" />
+                    <span class="unit">L/min</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-svo2"><span class="field-name">SvO₂ / ScvO₂</span><span class="field-ref">65–75%</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-svo2" type="number" inputmode="decimal" step="0.1" placeholder="70" autocomplete="off" />
+                    <span class="unit">%</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-pvo2"><span class="field-name">PvO₂</span><span class="field-ref">默认 40</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-pvo2" type="number" inputmode="decimal" step="0.1" placeholder="40" autocomplete="off" />
+                    <span class="unit">mmHg</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-height"><span class="field-name">身高（算 BSA）</span><span class="field-ref">可选</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-height" type="number" inputmode="decimal" step="1" placeholder="170" autocomplete="off" />
+                    <span class="unit">cm</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="oxy-weight"><span class="field-name">体重（算 BSA）</span><span class="field-ref">可选</span></label>
+                  <div class="input-wrap">
+                    <input id="oxy-weight" type="number" inputmode="decimal" step="0.5" placeholder="65" autocomplete="off" />
+                    <span class="unit">kg</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">计算氧输送与氧消耗</button>
+            </div>
+            <div id="oxy-errors" class="alert-box alert-danger" hidden role="alert"></div>
+          </form>
+        </section>
+
+        <section class="panel-result" aria-live="polite">
+          <div id="oxy-empty" class="card empty-state">
+            <div class="empty-icon" aria-hidden="true">🫀</div>
+            <h3>等待输入氧供氧耗参数</h3>
+            <p>填写 <strong>Hb、SaO₂、PaO₂</strong> 即可算 <strong>CaO₂</strong>；补充 <strong>CO</strong> 与 <strong>SvO₂/ScvO₂</strong> 自动计算 <strong>DO₂、VO₂、O₂ER</strong>；填身高体重自动计算 <strong>DO₂I / VO₂I</strong>。</p>
+          </div>
+
+          <div id="oxy-result" hidden>
+            <article class="card hero-card" id="oxy-hero" style="margin-bottom:14px;">
+              <div class="hero-label">氧供 / 氧耗综合评估</div>
+              <div class="hero-title" id="oxy-headline">—</div>
+            </article>
+
+            <div class="card metrics-card">
+              <div class="metrics-grid" id="oxy-metrics"></div>
+            </div>
+
+            <div class="result-toolbar">
+              <button type="button" class="btn-secondary" id="btn-oxy-copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>一键复制氧供氧耗摘要</span>
+              </button>
+            </div>
+
+            <div class="card">
+              <h3 class="section-title">临床判读与参考公式</h3>
+              <ul class="alert-list" id="oxy-findings"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============ 模块 3：呼吸力学 ============ -->
+    <div class="module-pane" id="pane-mech" role="tabpanel" hidden>
+      <section class="card sample-bar" aria-label="呼吸力学示例病例">
+        <div class="sample-header">
+          <span class="sample-label">呼吸力学示例一键填入</span>
+          <button type="button" class="text-btn danger-text" id="btn-mech-reset">清空</button>
+        </div>
+        <div class="sample-chips" id="mech-sample-chips"></div>
+      </section>
+
+      <div class="layout-grid">
+        <section class="panel-input">
+          <form id="mech-form" novalidate>
+            <div class="card">
+              <div class="card-head">
+                <h2>呼吸机基础参数 <span class="tag-req">必填</span></h2>
+              </div>
+              <div class="input-grid-2">
+                <div class="field">
+                  <label for="mech-vt"><span class="field-name">潮气量 VT</span><span class="field-ref">6–8 mL/kg</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-vt" type="number" inputmode="decimal" step="10" placeholder="420" autocomplete="off" />
+                    <span class="unit">mL</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mech-rr"><span class="field-name">呼吸频率 RR</span><span class="field-ref">12–20</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-rr" type="number" inputmode="decimal" step="1" placeholder="16" autocomplete="off" />
+                    <span class="unit">次/分</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mech-peep"><span class="field-name">PEEP</span><span class="field-ref">≥ 5</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-peep" type="number" inputmode="decimal" step="0.5" placeholder="8" autocomplete="off" />
+                    <span class="unit">cmH₂O</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mech-ppeak"><span class="field-name">气道峰压 Ppeak</span><span class="field-ref">&lt; 35</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-ppeak" type="number" inputmode="decimal" step="0.5" placeholder="26" autocomplete="off" />
+                    <span class="unit">cmH₂O</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>平台压、流速与肺保护 <span class="tag-opt">推荐选填</span></h2>
+                <div class="segmented" role="radiogroup" aria-label="性别（PBW 计算）">
+                  <button type="button" class="seg-btn mech-sex-btn active" data-sex="male">男</button>
+                  <button type="button" class="seg-btn mech-sex-btn" data-sex="female">女</button>
+                </div>
+              </div>
+              <div class="input-grid-3">
+                <div class="field">
+                  <label for="mech-pplat"><span class="field-name">平台压 Pplat</span><span class="field-ref">≤ 30</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-pplat" type="number" inputmode="decimal" step="0.5" placeholder="20" autocomplete="off" />
+                    <span class="unit">cmH₂O</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mech-flow"><span class="field-name">吸气流速</span><span class="field-ref">算 Raw</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-flow" type="number" inputmode="decimal" step="1" placeholder="48" autocomplete="off" />
+                    <span class="unit">L/min</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="mech-height"><span class="field-name">身高</span><span class="field-ref">算 PBW</span></label>
+                  <div class="input-wrap">
+                    <input id="mech-height" type="number" inputmode="decimal" step="1" placeholder="170" autocomplete="off" />
+                    <span class="unit">cm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">计算呼吸力学参数</button>
+            </div>
+            <div id="mech-errors" class="alert-box alert-danger" hidden role="alert"></div>
+          </form>
+        </section>
+
+        <section class="panel-result" aria-live="polite">
+          <div id="mech-empty" class="card empty-state">
+            <div class="empty-icon" aria-hidden="true">🫁</div>
+            <h3>等待输入呼吸机参数</h3>
+            <p>填写 <strong>VT、RR、PEEP、Ppeak</strong> 即可计算 <strong>MV、Cdyn、RSBI</strong>；补充 <strong>Pplat</strong> 自动解锁<strong>驱动压 ΔP、静态顺应性 Cstat、气道阻力 Raw 与机械能 MP</strong>。</p>
+          </div>
+
+          <div id="mech-result" hidden>
+            <article class="card hero-card" id="mech-hero" style="margin-bottom:14px;">
+              <div class="hero-label">呼吸力学综合评估</div>
+              <div class="hero-title" id="mech-headline">—</div>
+            </article>
+
+            <div class="card metrics-card">
+              <div class="metrics-grid" id="mech-metrics"></div>
+            </div>
+
+            <div class="result-toolbar">
+              <button type="button" class="btn-secondary" id="btn-mech-copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>一键复制呼吸力学摘要</span>
+              </button>
+            </div>
+
+            <div class="card">
+              <h3 class="section-title">分项判读与肺保护核查</h3>
+              <ul class="alert-list" id="mech-findings"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <!-- Toast 提示 -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="./abg-engine.js"></script>
+  <script src="./icu-physiology.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

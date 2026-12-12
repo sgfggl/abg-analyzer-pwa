@@ -1,9 +1,10 @@
-const CACHE_NAME = 'abg-analyzer-pwa-v2';
+const CACHE_NAME = 'abg-analyzer-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './abg-engine.js',
+  './icu-physiology.js',
   './app.js',
   './manifest.json',
   './icons/icon.svg',
